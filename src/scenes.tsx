@@ -940,10 +940,7 @@ function Cinema({ onClose, onEnded }: { onClose: () => void; onEnded: () => void
 }
 
 function Certificate() {
-  const date = useMemo(
-    () => new Date().toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }),
-    []
-  )
+  const date = CONFIG.issueDate
   return (
     <motion.div className="cert" initial={{ opacity: 0, y: 24, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 90, damping: 14 }}>
       <small className="cert-org">وزارتِ امورِ پاییز و زمستان (غیررسمی)</small>
