@@ -1,4 +1,4 @@
-name: Deploy
+name: Deploy to GitHub Pages
 
 on:
   push:
@@ -12,21 +12,52 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v5
         with:
-          node-version: 20
+          lfs: true
+
+      - name: Verify LFS video
+        run: |
+          if grep -q '^version https://git-lfs.github.com/spec/v1' public/assets/birthday.mp4; then
+            echo "ERROR: LFS pointer detected"
+            exit 1
+          fi
+          test -s public/assets/birthday.mp4
+          ls -lh public/assets/birthday.mp4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Vite project
+        run: npm run build
+
+      - name: Verify production video
+        run: |
+          test -s dist/assets/birthday.mp4
+          if grep -q '^version https://git-lfs.github.com/spec/v1' dist/assets/birthday.mp4; then
+            echo "ERROR: Production LFS pointer detected"
+            exit 1
+          fi
+          ls -lh dist/assets/birthday.mp4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
         with:
           path: dist
 
@@ -37,5 +68,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
