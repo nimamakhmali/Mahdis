@@ -5,7 +5,7 @@ export const asset = (p: string) => import.meta.env.BASE_URL + p
 export const CONFIG = {
   name,
   age: 22,
-  gecko: asset('assets/gecko-original.webp'),
+  gecko: asset('assets/gecko-original.png'),
   music: asset('assets/music.mp3'),     // اختیاری
   video: asset('assets/birthday.mp4'),  // ← 
 
