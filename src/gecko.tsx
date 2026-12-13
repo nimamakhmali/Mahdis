@@ -4,21 +4,14 @@ import { CONFIG } from './config'
 import { Typewriter } from './components'
 import { sfx } from './audio'
 
-
 const pokes = [
   'آهای! من مارمولکم، اسباب‌بازی ضد استرس که نیستم! 😂🦎',
-
   'بسه دیگه! تمرکزم رو از دست دادم... البته از اولم تمرکز نداشتم!',
-
   'می‌دونی مارمولکا گاهی دمشون رو جا می‌ذارن؟ منم ممکنه خیلی چیزا یادم بره، ولی فعلاً اینجا رو یادم می‌مونه! 🦎',
-
   'یه سؤال مهم: اگه رئال و بایرن دوباره بازی کنن، قراره چند روز بایرنی رو اذیت کنین؟؟؟ 😂⚽',
-
   'هشدار: این مارمولک ممکنه گاهی بی‌دلیل سر و کلّه‌ش پیدا بشه. علتش هنوز در دست بررسیه! 🤫',
-
-  'من که چیزی نمی‌گم... فقط امیدوارم امسال کلی اتفاق خوب منتظرت باشه. همین! ❄️'
-];
-
+  'من که چیزی نمی‌گم... فقط امیدوارم امسال کلی اتفاق خوب منتظرت باشه. همین! ❄️',
+]
 
 export function usePoke() {
   const [taps, setTaps] = useState(0)
@@ -38,8 +31,20 @@ export function usePoke() {
 }
 
 /** تصویر گکو؛ با layoutId از وسط صفحه به پایین صفحه پرواز می‌کند */
-export function GeckoImg({ hero, bump, onPoke }: { hero?: boolean; bump: number; onPoke: () => void }) {
+export function GeckoImg({
+  hero,
+  bump,
+  onPoke,
+  src = CONFIG.gecko,
+}: {
+  hero?: boolean
+  bump: number
+  onPoke: () => void
+  src?: string
+}) {
   const ctrl = useAnimationControls()
+  const [bad, setBad] = useState(false) // اگه webp لود نشد، برگرد به png
+
   useEffect(() => {
     if (bump) ctrl.start({ scale: [1, 1.12, 0.96, 1], rotate: [0, -4, 3, 0], transition: { duration: 0.45 } })
   }, [bump])
@@ -52,7 +57,8 @@ export function GeckoImg({ hero, bump, onPoke }: { hero?: boolean; bump: number;
     >
       <motion.div animate={ctrl} style={{ transformOrigin: '50% 90%' }}>
         <motion.img
-          src={CONFIG.gecko}
+          src={bad ? CONFIG.gecko : src}
+          onError={() => setBad(true)}
           alt="گکو"
           className="g-img"
           draggable={false}
@@ -66,13 +72,13 @@ export function GeckoImg({ hero, bump, onPoke }: { hero?: boolean; bump: number;
   )
 }
 
-/** حالت پایین صفحه برای بقیه‌ی داستان */
+/** حالت پایین صفحه برای بقیه‌ی داستان (از صحنه‌ی «درخت خزان» به بعد) */
 export function Dock({ say }: { say: string }) {
   const p = usePoke()
   const text = p.over ?? say
   return (
     <div className="dock">
-      <GeckoImg bump={p.taps} onPoke={p.poke} />
+      <GeckoImg bump={p.taps} onPoke={p.poke} src={CONFIG.geckoStory} />
       <motion.div
         className="bubble"
         initial={{ opacity: 0, x: -10 }}

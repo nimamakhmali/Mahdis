@@ -5,7 +5,7 @@ import { Dock, SoundButton } from './gecko'
 import { Prologue } from './prologue'
 import { Cake, Finale, Globe, Leaves, Penalty, Fire, type SceneProps } from './scenes'
 import { audio } from './audio'
-//import { CONFIG } from './config'
+import { CONFIG } from './config'
 import { startBirthdayVideoDownload } from './video-preloader'
 
 const scenes = [Leaves, Globe, Fire, Penalty, Cake, Finale]
@@ -27,7 +27,10 @@ export default function App() {
   useEffect(() => { audio.setEnabled(sound) }, [sound])
   useEffect(() => {
   void startBirthdayVideoDownload().catch(() => {})
-}, [])
+  }, [])
+  useEffect(() => {
+    new Image().src = CONFIG.geckoStory
+  }, [])
   const say = useCallback((s: string) => setLine(s), [])
   const next = useCallback(() => setStep(s => Math.min(s + 1, scenes.length - 1)), [])
   const startStory = useCallback(() => setPhase('story'), [])

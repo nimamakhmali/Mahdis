@@ -404,18 +404,43 @@ export function Globe({ next, say }: SceneProps) {
 /* =====================================================
    ۳) آتشِ آذر + قوریه‌ی ستاره‌ها
 ===================================================== */
-const TEAPOT = [
+/* =====================================================
+   ۳) آتشِ آذر + فال حافظ
+===================================================== */
+const SKY_STARS = [
   { x: 22, y: 34 }, { x: 36, y: 46 }, { x: 32, y: 68 }, { x: 50, y: 78 },
   { x: 72, y: 70 }, { x: 80, y: 52 }, { x: 60, y: 40 }, { x: 46, y: 22 },
 ]
-const TEAPOT_EDGES: [number, number][] = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1], [6, 7], [1, 7]]
 const FEEDS = 4
 const SKY_K = 0.6   // ستاره‌ها فقط در ۶۰٪ بالای کادر می‌نشینند
 const FIRE_LINES = [
   'جان گرفت 🔥 ببین جرقه‌ها کجا میرن...',
-  'دوتای دیگه هم رفتن بالا. دارن یه چیزی می‌کشن 👀',
+  'دوتای دیگه هم رفتن بالا. دارن ستاره میشن 👀',
   'آتیش داره از برف قوی‌تر میشه. آذر یعنی همین.',
   'آخری...',
+]
+
+const FAL = [
+  {
+    v: ['یوسف گم‌گشته بازآید به کنعان غم مخور', 'کلبه‌ی احزان شود روزی گلستان غم مخور'],
+    t: 'یعنی هر چی گم شده برمی‌گرده. حتی پروژه‌هایی که معلوم نیست کی تموم میشن 😅',
+  },
+  {
+    v: ['صبحدم مرغ چمن با گل نوخاسته گفت', 'ناز کم کن که در این باغ بسی چون تو شکفت'],
+    t: 'گلِ نوخاسته یعنی تو، ۲۲ سالگیِ تازه. مرغ چمن میگه ناز کم کن؛ ولی من میگم امروز ناز کن، حقته 😌',
+  },
+  {
+    v: ['سال‌ها دل طلب جام جم از ما می‌کرد', 'وانچه خود داشت ز بیگانه تمنا می‌کرد'],
+    t: 'یعنی چیزی که دنبالش می‌گردی از اول پیش خودت بوده. اعتماد به نفس رو بیخودی از بقیه نخواه.',
+  },
+  {
+    v: ['دوش دیدم که ملایک در میخانه زدند', 'گل آدم بسرشتند و به پیمانه زدند'],
+    t: 'یعنی ازت با دقتِ خاصی ساختن، و تاریخ تحویلش ۲۳ آذر بوده. من شاهد بودم (تقریباً).',
+  },
+  {
+    v: ['مژده‌ی وصل تو کو کز سر جان برخیزم', 'طایر قدسم و از دام جهان برخیزم'],
+    t: 'خبر خوب در راهه: یه سفر، یه جاده‌ی قشنگ، و برفی که مدت‌ها منتظرش بودی ❄️',
+  },
 ]
 
 function Sparks() {
@@ -437,7 +462,8 @@ export function Fire({ next, say }: SceneProps) {
   const [level, setLevel] = useState(0)
   const [flying, setFlying] = useState<number[]>([])
   const [bursts, setBursts] = useState<number[]>([])
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState(false)               // کتاب از خاکستر درآمد
+  const [fal, setFal] = useState<number | null>(null)   // بیتِ انتخاب‌شده
   const [ready, setReady] = useState(false)
   const fed = useRef(0)
   const later = useLater()
@@ -464,32 +490,36 @@ export function Fire({ next, say }: SceneProps) {
       navigator.vibrate?.(25)
       say(FIRE_LINES[k])
       if (k === FEEDS - 1) {
-        later(() => { sfx.bell(); setDone(true); say('آسمون فکر می‌کنه تو تیراندازی (برج قوس). ولی این یه قوریه. چایی؟ ☕') }, 2600)
-        later(() => say('آذر یعنی آتیش. و من که از سرما متنفرم، کنار این یکی نمی‌لرزم 🔥'), 6200)
-        later(() => setReady(true), 7000)
+        later(() => {
+          sfx.bell(); setDone(true)
+          say('از توی خاکستر یه چیزی پیدا شد... 📖 نیتت رو بکن (به من نگو) و بازش کن.')
+        }, 2600)
       }
     }, 750)
   }
 
+  const openBook = () => {
+    if (fal !== null) return
+    setFal(Math.floor(Math.random() * FAL.length))
+    sfx.bell(); navigator.vibrate?.(30)
+    say('حافظ هیچ‌وقت توضیح نمیده؛ پس تعبیرش با منه 😌 (یلدا نزدیکه، ولی فال که تاریخ انقضا نداره 🍉)')
+    later(() => setReady(true), 3500)
+  }
+
   return (
     <Stage>
-      <Head n={3} title={done ? 'قوریه‌ی آذر' : 'آتیشِ آذر'} sub={done ? undefined : level === 0 ? 'برگ‌ها رو بنداز توی آتیش' : 'ادامه بده'} />
+      <Head
+        n={3}
+        title={!done ? 'آتیشِ آذر' : fal === null ? 'یه چیزی تو خاکستره' : 'فالِ آذر'}
+        sub={done ? undefined : level === 0 ? 'برگ‌ها رو بنداز توی آتیش' : 'ادامه بده'}
+      />
 
-      <div className="camp">
+      <div className={`camp ${done ? 'small' : ''}`}>
         {bits.map((b, i) => (
           <span key={i} className="fsnow" style={{ left: `${b.x}%`, fontSize: b.s, animationDuration: `${b.t}s`, animationDelay: `${b.d}s` }}>❄</span>
         ))}
 
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          {TEAPOT_EDGES.filter(([a, b]) => Math.max(a, b) < lit).map(([a, b]) => (
-            <motion.path key={`${a}-${b}`}
-              d={`M${TEAPOT[a].x} ${TEAPOT[a].y * SKY_K} L${TEAPOT[b].x} ${TEAPOT[b].y * SKY_K}`}
-              stroke="#ffe19a" strokeWidth="1.3" strokeLinecap="round" fill="none" vectorEffect="non-scaling-stroke"
-              {...({ initial: { pathLength: 0, opacity: 0 }, animate: { pathLength: 1, opacity: 0.9 }, transition: { delay: 1.5, duration: 0.6 } } as any)} />
-          ))}
-        </svg>
-
-        {TEAPOT.slice(0, lit).map((p, i) => (
+        {SKY_STARS.slice(0, lit).map((p, i) => (
           <motion.i key={i} className="fstar"
             initial={{ left: '50%', top: '78%', scale: 0.3, opacity: 0.9 }}
             animate={{ left: `${p.x}%`, top: `${p.y * SKY_K}%`, scale: 1, opacity: 1 }}
@@ -518,19 +548,32 @@ export function Fire({ next, say }: SceneProps) {
 
       {level < FEEDS && <button className="btn" onClick={feed}>برگ بنداز تو آتیش 🍂</button>}
 
-      {done && (
-        <motion.div className="astro" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
-          <small>اتحادیه‌ی بین‌المللی ستاره‌شناسی (غیررسمی)</small>
-          <b>صورت فلکیِ تازه‌کشف‌شده</b>
-          <h2>«قوریه‌ی {CONFIG.name}»</h2>
-          <p>متولد آذر، برجِ کمان‌دار؛ ولی کمانش گم شده و فقط قوریه‌اش مونده ☕</p>
+      {done && fal === null && (
+        <motion.button className="hbook" onClick={openBook} aria-label="باز کردن دیوان"
+          initial={{ opacity: 0, y: 30, scale: 0.7 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 110, damping: 12 }}>
+          <b>دیوان حافظ</b>
+          <small>نیتت رو بکن، بعد بزن</small>
+        </motion.button>
+      )}
+
+      {fal !== null && (
+        <motion.div className="fal" initial={{ opacity: 0, scale: 0.85, rotateX: 40 }} animate={{ opacity: 1, scale: 1, rotateX: 0 }}
+          transition={{ type: 'spring', stiffness: 100, damping: 14 }}>
+          <small className="fal-k">فالِ {CONFIG.name}</small>
+          <motion.p className="fal-v" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.8 }}>{FAL[fal].v[0]}</motion.p>
+          <i className="fal-dot">✦</i>
+          <motion.p className="fal-v" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: 0.8 }}>{FAL[fal].v[1]}</motion.p>
+          <motion.div className="fal-t" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2.4 }}>
+            <b>تعبیرِ گکو 🦎</b>{FAL[fal].t}
+          </motion.div>
         </motion.div>
       )}
+
       {ready && <NextBtn onClick={next}>بریم زمین؛ فریبرز منتظره 🧸⚽</NextBtn>}
     </Stage>
   )
 }
-
 
 /* =====================================================
    ۴) پنالتی علیه فریبرز
@@ -717,6 +760,9 @@ export function Cake({ next, say }: SceneProps) {
   const canMic = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
   const listening = useRef(false)
   const alive = useRef(true)
+  const meter = useRef<HTMLElement>(null)
+
+
 
   useEffect(() => {
     alive.current = true
@@ -736,42 +782,63 @@ export function Cake({ next, say }: SceneProps) {
   const listen = async () => {
     if (listening.current || blown.current) return
     listening.current = true
+
+    // AudioContext باید داخل همان لمس ساخته شود (iOS)
+    const AC = window.AudioContext || (window as any).webkitAudioContext
+    const actx: AudioContext = new AC()
+    actx.resume().catch(() => {})
+
+    let stream: MediaStream | null = null
+    let raf = 0
+    const cleanup = () => {
+      cancelAnimationFrame(raf)
+      stream?.getTracks().forEach(t => t.stop())
+      actx.close().catch(() => {})
+      listening.current = false
+      setMic(false)
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       })
-      if (!alive.current || blown.current) { stream.getTracks().forEach(t => t.stop()); return }
-      const AC = window.AudioContext || (window as any).webkitAudioContext
-      const actx: AudioContext = new AC()
-      await actx.resume().catch(() => {})          // لازم برای iOS
+      if (!alive.current || blown.current) { cleanup(); return }
+      await actx.resume().catch(() => {})
+
       const src = actx.createMediaStreamSource(stream)
       const an = actx.createAnalyser()
-      an.fftSize = 512
+      an.fftSize = 1024
       src.connect(an)
       const buf = new Uint8Array(an.fftSize)
-      let hits = 0, raf = 0
+
+      stopMic.current = cleanup
       setMic(true)
-      say('حالا فوت کن! ولی آروم... همسایه‌ها خوابن 🤫')
-      stopMic.current = () => {
-        cancelAnimationFrame(raf)
-        stream.getTracks().forEach(t => t.stop())
-        actx.close().catch(() => {})
-        listening.current = false
-        setMic(false)
-      }
+      say('یه ثانیه سکوت... بعد فوت کن 🤫')
+
+      const t0 = performance.now()
+      let base = 0, nBase = 0, hits = 0, thr = 0.05, announced = false
       const tick = () => {
         an.getByteTimeDomainData(buf)
         let s = 0
         for (const v of buf) { const d = (v - 128) / 128; s += d * d }
         const rms = Math.sqrt(s / buf.length)
-        hits = rms > 0.18 ? hits + 1 : Math.max(0, hits - 1)   // اگر حساس/بی‌حس بود، روی گوشی خودت تنظیمش کن
-        if (hits > 6) { blow(); return }
+        const t = performance.now() - t0
+
+        if (t < 700) {                                   // سنجش صدای محیط
+          base = (base * nBase + rms) / (nBase + 1); nBase++
+        } else {
+          if (!announced) { announced = true; say('حالا فوت کن! 💨 (نزدیک میکروفون)') }
+          thr = Math.max(0.05, Math.min(base, 0.08) * 3)
+          hits = rms > thr ? hits + 1 : Math.max(0, hits - 1)
+          if (hits >= 5) { blow(); return }
+        }
+        if (meter.current) meter.current.style.width = `${Math.min(100, (rms / thr) * 60)}%`
         raf = requestAnimationFrame(tick)
       }
       tick()
     } catch {
-      listening.current = false
-      say('میکروفون قهر کرده 😅 با دکمه فوت کن.')
+      cleanup()
+      say('میکروفون اجازه نداد 😅 با دکمه فوت کن.')
     }
   }
 
@@ -808,7 +875,7 @@ export function Cake({ next, say }: SceneProps) {
         <div className="row">
           <button className="btn" onClick={blow}>فوت کن 💨</button>
           {canMic && !mic && <button className="btn ghost" onClick={listen}>با میکروفون 🎤</button>}
-          {mic && <span className="mic-live">● گوش می‌دم...</span>}
+          {mic && <div className="mic-meter"><i ref={meter} /></div>}
         </div>
       )}
 
@@ -943,18 +1010,18 @@ function Certificate() {
   const date = CONFIG.issueDate
   return (
     <motion.div className="cert" initial={{ opacity: 0, y: 24, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 90, damping: 14 }}>
-      <small className="cert-org">وزارتِ امورِ پاییز و زمستان (غیررسمی)</small>
+      <small className="cert-org">وزارتِ امورِ پاییز و زمستان </small>
       <h2>گواهینامه‌ی ورود به {fa(CONFIG.age)} سالگی</h2>
       <p className="cert-body">
         بدین‌وسیله گواهی می‌شود که<br />
-        <b>{CONFIG.name}</b><br />
+        <b>{CONFIG.name}🤍</b><br />
         متولد آذر، ساکنِ مرزِ پاییز و زمستان، با موفقیت از {fa(CONFIG.age - 1)} سالگی عبور کرده و رسماً وارد {fa(CONFIG.age)} سالگی شده است.
       </p>
       <ul className="cert-list">
         <li>✓ مجاز به خندیدنِ از ته دل، بدون دلیل</li>
         <li>✓ مجاز به هواداری رئال؛ دیگران مجاز به تحمل</li>
         <li>✓ مجاز به غیب‌شدن وقتی باتری اجتماعی صفره 🔋</li>
-        <li>✓ مجاز به سفرهای ناگهانی و برف‌گرفتن</li>
+        <li>✗ ممنوع از ناامیدی و حس بد</li>
         <li>✗ ممنوع از زدن گل به فریبرز 🧸</li>
       </ul>
       <div className="cert-foot">
