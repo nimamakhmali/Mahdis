@@ -652,7 +652,7 @@ export function Penalty({ next, say }: SceneProps) {
           animate={keeperAnim}
           transition={{ type: 'spring', stiffness: 220, damping: 14, delay: dive ? 0.12 : 0 }}
         >
-          🧸<Bear size={40} /><small>فریبرز</small>
+          <Bear size={40} /><small>فریبرز</small>
         </motion.div>
 
         <i className="spot" />
