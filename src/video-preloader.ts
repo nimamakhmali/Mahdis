@@ -1,4 +1,3 @@
-
 import { useSyncExternalStore } from 'react'
 import { CONFIG } from './config'
 
@@ -8,7 +7,7 @@ type VideoSnapshot = {
   status: VideoStatus
   loaded: number
   total: number
-  url: string | null
+  url: string          // همیشه آدرس مستقیم فایل؛ پخش از همین است
   error: string | null
 }
 
@@ -16,7 +15,7 @@ const initialState: VideoSnapshot = {
   status: 'idle',
   loaded: 0,
   total: 0,
-  url: null,
+  url: CONFIG.video,
   error: null,
 }
 
@@ -32,7 +31,7 @@ function publish(next: VideoSnapshot) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  return () => listeners.delete(listener)
+  return () => { listeners.delete(listener) }
 }
 
 function getSnapshot() {
@@ -43,96 +42,59 @@ export function useBirthdayVideo() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
+/**
+ * ویدیو را در پس‌زمینه می‌خواند تا در کش مرورگر بنشیند.
+ * داده‌ای در حافظه نگه نمی‌دارد و پخش به آن وابسته نیست.
+ */
 export function startBirthdayVideoDownload(): Promise<string> {
-  if (snapshot.status === 'ready' && snapshot.url) {
-    return Promise.resolve(snapshot.url)
-  }
+  if (snapshot.status === 'ready') return Promise.resolve(CONFIG.video)
+  if (downloadPromise) return downloadPromise
 
-  if (downloadPromise) {
-    return downloadPromise
-  }
-
-  publish({
-    status: 'loading',
-    loaded: 0,
-    total: 0,
-    url: null,
-    error: null,
-  })
+  publish({ ...initialState, status: 'loading' })
 
   downloadPromise = (async () => {
-    const response = await fetch(CONFIG.video, {
-      cache: 'force-cache',
-    })
+    // کش عادی مرورگر؛ بدون force-cache تا نسخه‌ی قدیمی گیر نکند
+    const response = await fetch(CONFIG.video)
 
     if (!response.ok) {
       throw new Error(`Video download failed: HTTP ${response.status}`)
     }
 
-    const total = Number(response.headers.get('content-length')) || 0
-
-    if (!response.body) {
-      throw new Error('Streaming response is not supported by this browser.')
+    // در حالت dev، Vite برای فایل ناموجود index.html را با کد ۲۰۰ برمی‌گرداند
+    if ((response.headers.get('content-type') ?? '').includes('text/html')) {
+      throw new Error('Video file not found')
     }
 
-    const reader = response.body.getReader()
-    const chunks: BlobPart[] = []
+    const total = Number(response.headers.get('content-length')) || 0
     let loaded = 0
-    let lastPublishedAt = 0
 
-    while (true) {
-      const { done, value } = await reader.read()
+    if (!response.body) {
+      // مرورگرهای بدون stream: کل را یک‌جا بخوان و دور بریز (فقط برای گرم‌شدن کش)
+      loaded = (await response.arrayBuffer()).byteLength
+    } else {
+      const reader = response.body.getReader()
+      let lastPublishedAt = 0
 
-      if (done) break
-      if (!value) continue
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (!value) continue
 
-      chunks.push(value as BlobPart)
-      loaded += value.byteLength
+        loaded += value.byteLength // chunk نگه داشته نمی‌شود
 
-      const now = Date.now()
-
-      // Limit UI updates to avoid excessive React renders.
-      if (now - lastPublishedAt >= 200) {
-        publish({
-          status: 'loading',
-          loaded,
-          total,
-          url: null,
-          error: null,
-        })
-
-        lastPublishedAt = now
+        const now = Date.now()
+        if (now - lastPublishedAt >= 200) {
+          publish({ status: 'loading', loaded, total, url: CONFIG.video, error: null })
+          lastPublishedAt = now
+        }
       }
     }
 
-    const blob = new Blob(chunks, {
-      type: 'video/mp4',
-    })
-
-    const url = URL.createObjectURL(blob)
-
-    publish({
-      status: 'ready',
-      loaded,
-      total: total || loaded,
-      url,
-      error: null,
-    })
-
-    return url
+    publish({ status: 'ready', loaded, total: total || loaded, url: CONFIG.video, error: null })
+    return CONFIG.video
   })().catch(error => {
-    const message = error instanceof Error
-      ? error.message
-      : 'Unknown video download error'
-
-    publish({
-      status: 'error',
-      loaded: 0,
-      total: 0,
-      url: null,
-      error: message,
-    })
-
+    const message = error instanceof Error ? error.message : 'Unknown video download error'
+    publish({ status: 'error', loaded: 0, total: 0, url: CONFIG.video, error: message })
     downloadPromise = null
     throw error
   })

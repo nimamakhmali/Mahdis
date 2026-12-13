@@ -79,8 +79,9 @@ function Bear({ size = 40 }: { size?: number }) {
 const LEAF_SPOTS = [
   { x: 12, y: 35, r: -25 }, { x: 33, y: 21, r: 15 }, { x: 50, y: 11, r: -8 },
   { x: 68, y: 19, r: 30 }, { x: 85, y: 39, r: -20 }, { x: 23, y: 53, r: 40 },
+  { x: 43, y: 40, r: 20 },
 ]
-const LEAF_COLS = ['#f7c15a', '#f08a3c', '#e0a43a', '#ffd98a', '#e8833a', '#f5b04a']
+const LEAF_COLS = ['#f7c15a', '#f08a3c', '#e0a43a', '#ffd98a', '#e8833a', '#f5b04a', '#e9a23b']
 const BRANCHES = [
   { d: 'M50 100 C50 86 49 72 50 52', w: 5 },
   { d: 'M50 72 C42 66 32 62 22 52', w: 2.8 },
@@ -861,150 +862,113 @@ function Gift({ open, onClick }: { open: boolean; onClick: () => void }) {
 
 function Cinema({ onClose, onEnded }: { onClose: () => void; onEnded: () => void }) {
   const ref = useRef<HTMLVideoElement>(null)
-  const video = useBirthdayVideo()
-
+  const dl = useBirthdayVideo()
   const [needTap, setNeedTap] = useState(false)
   const [ended, setEnded] = useState(false)
+  const [waiting, setWaiting] = useState(true)
+  const [err, setErr] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     audio.duck(true)
-
     return () => audio.duck(false)
   }, [])
 
-  useEffect(() => {
-    if (video.status !== 'ready') return
-
-    const player = ref.current
-    if (!player) return
-
-    player.play().catch(() => setNeedTap(true))
-  }, [video.status, video.url])
-
-  const play = () => {
-    const player = ref.current
-    if (!player) return
-
-    player.play().catch(() => setNeedTap(true))
-  }
+  const play = () => { ref.current?.play().catch(() => setNeedTap(true)) }
 
   const replay = () => {
-    const player = ref.current
-    if (!player) return
-
-    player.currentTime = 0
-    player.play().catch(() => setNeedTap(true))
-
+    const v = ref.current
+    if (!v) return
+    v.currentTime = 0
+    play()
     setEnded(false)
   }
 
-  const progress = video.total > 0
-    ? Math.min(100, Math.round((video.loaded / video.total) * 100))
-    : 0
+  const retry = () => {
+    setErr(false); setWaiting(true); setNeedTap(false)
+    void startBirthdayVideoDownload().catch(() => {})
+    setAttempt(a => a + 1)          // با key، تگ video از نو ساخته می‌شود
+  }
+
+  const pct = dl.total > 0 ? Math.min(100, Math.round((dl.loaded / dl.total) * 100)) : 0
 
   return createPortal(
-    <motion.div
-      className="cinema"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-    >
-      <button className="x" onClick={onClose} aria-label="بستن">
-        ✕
-      </button>
+    <motion.div className="cinema" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <button className="x" onClick={onClose} aria-label="بستن">✕</button>
 
-      {video.status !== 'ready' ? (
+      {err ? (
         <div className="screen">
-          {video.status === 'error' ? (
-            <>
-              <p className="vid-err">
-                دانلود ویدیو با مشکل مواجه شد 🤍
-              </p>
-
-              <button
-                className="btn"
-                onClick={() => {
-                  void startBirthdayVideoDownload().catch(() => {})
-                }}
-              >
-                تلاش مجدد ↻
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="vid-err">
-                {video.status === 'idle'
-                  ? 'در حال آماده‌سازی ویدیو...'
-                  : 'دارم سورپرایز رو آماده می‌کنم...'}
-              </p>
-
-              <p>
-                {progress}٪
-              </p>
-
-              <div className="bar">
-                <i style={{ width: `${progress}%` }} />
-              </div>
-
-              <small>
-                لطفاً چند لحظه صبر کن 🤍
-              </small>
-            </>
-          )}
+          <p className="vid-err">ویدیو باز نشد 🤍<br /><small>اینترنت رو چک کن و دوباره امتحان کن</small></p>
+          <button className="btn" onClick={retry}>تلاش مجدد ↻</button>
         </div>
       ) : (
-        <motion.div
-          className="screen"
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{
-            delay: 0.15,
-            type: 'spring',
-            stiffness: 120,
-            damping: 16,
-          }}
-        >
+        <motion.div className="screen" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+          transition={{ delay: 0.15, type: 'spring', stiffness: 120, damping: 16 }}>
           <video
+            key={attempt}
             ref={ref}
-            src={video.url!}
+            src={dl.url}
             playsInline
             controls
             controlsList="nodownload"
             preload="auto"
-            onPlay={() => setNeedTap(false)}
-            onEnded={() => {
-              setEnded(true)
-              onEnded()
-            }}
+            onLoadedMetadata={play}
+            onCanPlay={() => setWaiting(false)}
+            onPlaying={() => { setWaiting(false); setNeedTap(false) }}
+            onWaiting={() => setWaiting(true)}
+            onError={() => setErr(true)}
+            onEnded={() => { setEnded(true); onEnded() }}
           />
-
-          {needTap && (
-            <button
-              className="big-play"
-              onClick={play}
-              aria-label="پخش"
-            />
+          {waiting && !needTap && (
+            <div className="vid-wait">
+              دارم سورپرایز رو آماده می‌کنم 🤍{pct > 0 && <> {fa(pct)}٪</>}
+            </div>
           )}
+          {needTap && <button className="big-play" onClick={play} aria-label="پخش" />}
         </motion.div>
       )}
 
       {ended && (
-        <motion.div
-          className="after"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <button className="btn ghost" onClick={replay}>
-            دوباره ببین ↺
-          </button>
-
-          <button className="btn" onClick={onClose}>
-            🤍
-          </button>
+        <motion.div className="after" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <button className="btn ghost" onClick={replay}>دوباره ببین ↺</button>
+          <button className="btn" onClick={onClose}>🤍</button>
         </motion.div>
       )}
     </motion.div>,
     document.body
+  )
+}
+
+function Certificate() {
+  const date = useMemo(
+    () => new Date().toLocaleDateString('fa-IR', { year: 'numeric', month: 'long', day: 'numeric' }),
+    []
+  )
+  return (
+    <motion.div className="cert" initial={{ opacity: 0, y: 24, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 90, damping: 14 }}>
+      <small className="cert-org">وزارتِ امورِ پاییز و زمستان (غیررسمی)</small>
+      <h2>گواهینامه‌ی ورود به {fa(CONFIG.age)} سالگی</h2>
+      <p className="cert-body">
+        بدین‌وسیله گواهی می‌شود که<br />
+        <b>{CONFIG.name}</b><br />
+        متولد آذر، ساکنِ مرزِ پاییز و زمستان، با موفقیت از {fa(CONFIG.age - 1)} سالگی عبور کرده و رسماً وارد {fa(CONFIG.age)} سالگی شده است.
+      </p>
+      <ul className="cert-list">
+        <li>✓ مجاز به خندیدنِ از ته دل، بدون دلیل</li>
+        <li>✓ مجاز به هواداری رئال؛ دیگران مجاز به تحمل</li>
+        <li>✓ مجاز به غیب‌شدن وقتی باتری اجتماعی صفره 🔋</li>
+        <li>✓ مجاز به سفرهای ناگهانی و برف‌گرفتن</li>
+        <li>✗ ممنوع از زدن گل به فریبرز 🧸</li>
+      </ul>
+      <div className="cert-foot">
+        <div><small>تاریخ صدور</small><b>{date}</b></div>
+        <div className="cert-sign">
+          <img src={CONFIG.gecko} alt="" />
+          <small>امضا: گکو</small>
+        </div>
+      </div>
+      <i className="cert-seal">✦</i>
+    </motion.div>
   )
 }
 
@@ -1061,13 +1025,21 @@ export function Finale({ restart, say }: SceneProps) {
           {!done && <button className="btn ghost" onClick={() => setSkip(true)}>نمایش کامل ⏩</button>}
           {done && (
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}>
-              <Gift open={gift} onClick={giftClick} />
-              <p className="gift-hint">{gift ? 'بزن تا پخش بشه' : 'بازش کن'}</p>
+              {!watched && (
+                <>
+                  <Gift open={gift} onClick={giftClick} />
+                  <p className="gift-hint">{gift ? 'بزن تا پخش بشه' : 'بازش کن'}</p>
+                </>
+              )}
               {watched && (
-                <div className="row">
-                  <button className="btn ghost" onClick={() => setVid(true)}>دوباره تماشا ▶</button>
-                  <button className="btn ghost" onClick={restart}>از اول ↺</button>
-                </div>
+                <>
+                  <Certificate />
+                  <p className="gift-hint">📸 اگه خواستی، ازش اسکرین‌شات بگیر</p>
+                  <div className="row">
+                    <button className="btn ghost" onClick={() => setVid(true)}>دوباره تماشا ▶</button>
+                    <button className="btn ghost" onClick={restart}>از اول ↺</button>
+                  </div>
+                </>
               )}
             </motion.div>
           )}
